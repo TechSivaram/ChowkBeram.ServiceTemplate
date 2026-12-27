@@ -1,0 +1,14 @@
+# Local template development and verification
+.vs/
+.idea/
+*.user
+*.suo
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.binlog
+.env*
+*.pfx
+*.key
+appsettings.*.[Ll]ocal.json
