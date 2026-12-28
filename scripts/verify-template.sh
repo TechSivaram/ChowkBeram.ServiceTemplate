@@ -13,13 +13,19 @@ if [[ ${GITHUB_REF_TYPE:-} == tag ]]; then
 fi
 cd templates/microservice
 bash eng/check-source.sh
-if [[ ${1:-} == --bootstrap || $(find src tests -name packages.lock.json | wc -l) -eq 0 ]]; then
+if [[ ${1:-} == --bootstrap ]]; then
+  [[ ${CI:-false} != true ]] || exit 2
   bash eng/verify.sh --bootstrap
 else
   bash eng/verify.sh
 fi
 cd "$root"
 dotnet pack packaging -c Release -p:PackageVersion="$version" -o "$root/artifacts"
+archive="$root/artifacts/ChowkBeram.ServiceTemplate.$version.nupkg"
+[[ $(unzip -Z1 "$archive" | grep -c '/packages\.lock\.json$') == 5 ]]
+for lock in templates/microservice/{src,tests}/*/packages.lock.json; do
+  unzip -p "$archive" "content/${lock#templates/microservice/}" | cmp - "$lock"
+done
 dotnet new install "$root/artifacts/ChowkBeram.ServiceTemplate.$version.nupkg"
 for name in Catalog Seller; do
   args=()
@@ -28,6 +34,7 @@ for name in Catalog Seller; do
   (
     cd "$tmp/$name"
     test -f "ChowkBeram.$name.slnx"
+    [[ $(find src tests -name packages.lock.json | wc -l) == 5 ]]
     for path in .github/workflows/{ci,cd}.yml .gitignore .env.example .config/dotnet-tools.json deploy/oracle/.env.example; do test -f "$path"; done
     if grep -rilE 'ChowkBeram\.Template|ServiceSeed|cb-template' .; then exit 1; fi
     if [[ $name == Catalog ]]; then

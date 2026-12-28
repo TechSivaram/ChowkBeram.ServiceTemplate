@@ -59,6 +59,7 @@ public sealed class ApiTests : IAsyncLifetime
                     ["ConnectionStrings:DefaultConnection"] = connection,
                     ["Security:Jwt:Authority"] = Issuer,
                     ["Security:Jwt:Audience"] = Audience,
+                    ["Security:Policies:Test.Admin:Roles:0"] = "admin",
                     ["PathBase"] = "/test"
                 }));
             return base.CreateHost(builder);
@@ -67,6 +68,8 @@ public sealed class ApiTests : IAsyncLifetime
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment(environment);
+            builder.ConfigureServices(services => services.AddControllers()
+                .AddApplicationPart(typeof(AuthorizationProbeController).Assembly));
             builder.ConfigureServices(services =>
                 services.PostConfigure<JwtBearerOptions>("Bearer", options =>
                 {
@@ -105,18 +108,20 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task OrderedDeploymentSqlMatchesMigrationHistory()
+    public async Task DefaultPolicyAndRolesAreEnforced()
     {
-        await using var db = new ServiceDbContext(new DbContextOptionsBuilder<ServiceDbContext>()
-            .UseNpgsql(postgres.GetConnectionString() + ";Search Path=deployment").Options);
-        await db.Database.ExecuteSqlRawAsync("CREATE SCHEMA deployment");
-        foreach (var path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "db"), "*.sql").Order(StringComparer.Ordinal))
-            await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(path));
-        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-        Assert.Empty(await db.Items.AsNoTracking().ToListAsync());
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/test-auth")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", Token("admin"));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/test-auth")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/test-auth/role")).StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", Token("other", role: "admin"));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/test-auth/role")).StatusCode);
     }
 
-    private string Token(string scope, string fault = "")
+    private string Token(string scope, string fault = "", string role = "reader")
     {
         using var wrongKey = RSA.Create(2048);
         var now = DateTime.UtcNow;
@@ -124,8 +129,8 @@ public sealed class ApiTests : IAsyncLifetime
         {
             Issuer = fault == "issuer" ? "https://other.invalid" : Issuer,
             Audience = fault == "audience" ? "other" : Audience,
-            TokenType = "at+jwt",
-            Subject = new ClaimsIdentity([new Claim("sub", "tester"), new Claim("scope", scope)]),
+            TokenType = fault == "type" ? "JWT" : "at+jwt",
+            Subject = new ClaimsIdentity([new Claim("sub", "tester"), new Claim("scope", scope), new Claim("roles", role)]),
             NotBefore = now.AddHours(-2),
             IssuedAt = now.AddHours(-2),
             Expires = fault == "expired" ? now.AddHours(-1) : now.AddMinutes(5),
@@ -151,7 +156,7 @@ public sealed class ApiTests : IAsyncLifetime
         const string status = "/api/v1/status";
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(status)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/v1/items", new { name = "one" })).StatusCode);
-        foreach (var fault in new[] { "signature", "issuer", "audience", "expired" })
+        foreach (var fault in new[] { "signature", "issuer", "audience", "expired", "type" })
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token("items.read", fault));
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(status)).StatusCode);

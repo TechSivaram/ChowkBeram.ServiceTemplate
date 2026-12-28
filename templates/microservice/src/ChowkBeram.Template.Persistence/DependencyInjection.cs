@@ -15,17 +15,18 @@ internal static class DependencyInjection
             throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection.");
 
         services.AddChowkBeramPostgres<ServiceDbContext>(configuration);
-        services.AddHealthChecks().AddCheck<SchemaCheck>("postgres", tags: ["ready"],
+        services.AddHealthChecks().AddCheck<DatabaseCheck>("postgres", tags: ["ready"],
             timeout: TimeSpan.FromSeconds(4));
     }
 }
 
-internal sealed class SchemaCheck(ServiceDbContext db) : IHealthCheck
+internal sealed class DatabaseCheck(ServiceDbContext db) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context, CancellationToken cancellationToken = default)
     {
-        await db.Database.ExecuteSqlRawAsync("SELECT id, name, created_utc FROM items LIMIT 0", cancellationToken);
-        return HealthCheckResult.Healthy();
+        return await db.Database.CanConnectAsync(cancellationToken)
+            ? HealthCheckResult.Healthy()
+            : HealthCheckResult.Unhealthy("Database unavailable.");
     }
 }

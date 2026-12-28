@@ -21,21 +21,7 @@ docker compose pull api
 if [[ $1 != rollback ]]; then
   # Service-specific libpq credentials live outside the release.
   export PGSERVICE=cb-template-migration
-  for file in db/[0-9]*.sql; do
-    version=$(basename "$file")
-    [[ $version =~ ^[0-9]+_[a-z0-9_]+\.sql$ ]] || exit 2
-    checksum=$(sha256sum "$file" | cut -d' ' -f1)
-    psql -X -1 -v ON_ERROR_STOP=1 -v version="$version" -v checksum="$checksum" <<SQL
-SELECT pg_advisory_xact_lock(718229);
-CREATE TABLE IF NOT EXISTS service_migrations(version text PRIMARY KEY, checksum text NOT NULL);
-SELECT EXISTS(SELECT FROM service_migrations WHERE version=:'version' AND checksum=:'checksum') AS applied \gset
-\if :applied
-\else
-INSERT INTO service_migrations VALUES (:'version', :'checksum');
-\i $file
-\endif
-SQL
-  done
+  psql -X -1 -v ON_ERROR_STOP=1 -f release.sql
 fi
 start_and_check() {
   docker compose up -d --wait --wait-timeout 90 api || return 1
