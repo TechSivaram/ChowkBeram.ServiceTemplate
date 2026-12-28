@@ -38,7 +38,7 @@ Reviewed snapshot: `017f4c1097f941d53ff692183a28c7909795647b`. Architecture test
 
 ## Remaining release steps
 
-1. Follow [package access](PACKAGE-CONSUMPTION.md). Give ServiceTemplate and each generated repository Read in Manage Actions access for all five packages. Inject a classic read:packages PAT locally through a secret manager. Do not send tokens in chat.
-2. On a trusted Linux host with Docker, Bash, Python 3, jq, unzip and OpenSSL, run `bash scripts/verify-template.sh --bootstrap`. Review all five locks, origins and hashes; commit valid files, then run `bash scripts/verify-template.sh`. Use ordinary locked restore after that.
+1. Follow [package access](PACKAGE-CONSUMPTION.md). Give ServiceTemplate and each generated repository Read in Manage Actions access for all five packages.
+2. Manually dispatch **Bootstrap NuGet locks** using the built-in token. Download and review the five locks, origins and hashes; commit valid files and run normal CI. Hosted bootstrap and artifact verification are **NOT RUN** until dispatched.
 3. Require the verify job on protected main. Protect release tags and template-release, image-release and production environments with reviewers and branch restrictions. Keep SSH secrets only in production. After authorized source publication, run CI in the template and independently in a generated repository. Verify remote template installation only after confirming a published version.
 4. Configure the external OIDC audience, scopes, PostgreSQL runtime and migration roles, and the trusted proxy as described in the [Oracle runbook](../templates/microservice/deploy/README.md). Review the SQL artifact before deployment approval.
