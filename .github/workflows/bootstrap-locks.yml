@@ -50,7 +50,9 @@ jobs:
               for name in names
           }
           locks = {p.with_name("packages.lock.json") for p in projects}
-          if set(Path(".").rglob("packages.lock.json")) != locks:
+          discovered = {lock for group in ("src", "tests")
+                        for lock in Path(group).glob("*/packages.lock.json") if lock.is_file()}
+          if discovered != locks:
               raise SystemExit("Expected exactly one lock per production and test project")
           stage = Path(os.environ["RUNNER_TEMP"]) / "nuget-lock-files"
           stage.mkdir()

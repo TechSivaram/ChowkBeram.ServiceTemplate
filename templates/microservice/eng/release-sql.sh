@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'printf "%s:%d: verification failed (exit %d)\n" "$0" "$LINENO" "$?" >&2' ERR
 cd "$(dirname "$0")/.."
 p=src/ChowkBeram.Template.Persistence
 mkdir -p artifacts

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'printf "%s:%d: verification failed (exit %d)\n" "$0" "$LINENO" "$?" >&2' ERR
 cd "$(dirname "$0")/.."
 umask 077
 tmp=$(mktemp -d)
@@ -22,9 +23,9 @@ test -n "$password"
 printf '%s\n' "$password" > "$tmp/needle"
 scan() {
   if LC_ALL=C grep -aF -f "$tmp/needle" > /dev/null; then
-    echo 'Credential found in image' >&2; exit 1
+    echo 'Credential found in image' >&2; return 1
   else
-    [[ $? == 1 ]] || exit 1
+    [[ $? == 1 ]] || return 1
   fi
 }
 scan < "$tmp/config"
@@ -47,7 +48,10 @@ for attempt in {1..60}; do
 done
 release() { db -1 -f - "$@" < artifacts/release.sql; }
 # Inject an error after all DDL and require the transaction to roll back.
-if { cat artifacts/release.sql; echo; echo 'SELECT 1/0;'; } | db -1 -f - 2>"$tmp/failure"; then exit 1; fi
+if { cat artifacts/release.sql; echo; echo 'SELECT 1/0;'; } | db -1 -f - 2>"$tmp/failure"; then
+  echo "Migration unexpectedly succeeded despite an injected SQL error" >&2
+  false
+fi
 grep -q 'division by zero' "$tmp/failure"
 [[ $(db -Atc "SELECT to_regclass('\"__EFMigrationsHistory\"') IS NULL") == t ]]
 release
