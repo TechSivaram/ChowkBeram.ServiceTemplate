@@ -32,6 +32,7 @@ for project in src/*/*.csproj tests/*/*.csproj; do
 done
 
 # Never inject invalid code or references into the working tree.
+restore_ef="$PWD/eng/restore-ef.sh"
 cp -R .config "$tmp/"
 cp Directory.* global.json NuGet.Config "$tmp/"
 tar --exclude=bin --exclude=obj -cf - src tests/*/*.csproj | tar -xf - -C "$tmp"
@@ -96,7 +97,7 @@ done
 
 rm "$api/Probe.cs" "$persistence/IsolationEntity.cs"
 echo "==> EF Core: check model and generate a temporary migration"
-dotnet tool restore --configfile NuGet.Config
+bash "$restore_ef"
 export ConnectionStrings__DefaultConnection=Host=localhost
 dotnet ef migrations has-pending-model-changes -p "$persistence" -s "$persistence" -c ServiceDbContext --configuration Release --no-build
 dotnet ef migrations add ArchitectureProbe -p "$persistence" -s "$persistence" --configuration Release --no-build

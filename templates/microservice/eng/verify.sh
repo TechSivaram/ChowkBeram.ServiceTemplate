@@ -6,6 +6,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cache_root=$tmp
 if command -v cygpath >/dev/null; then cache_root=$(cygpath -m "$tmp"); fi
+# The local tool resolver caches absolute paths into this run's disposable packages.
+export DOTNET_CLI_HOME="$cache_root/home"
 export NUGET_PACKAGES="$cache_root/packages"
 export NUGET_HTTP_CACHE_PATH="$cache_root/http"
 export NUGET_FALLBACK_PACKAGES=
@@ -66,7 +68,7 @@ jq '[.. | objects | select(.vulnerabilities? | length > 0) |
   {id, resolvedVersion, vulnerabilities}]' "$tmp/audit.json" > "$results/audit.json"
 jq -e 'length == 0' "$results/audit.json"
 stage "Generate migration release SQL"
-dotnet tool restore
+bash eng/restore-ef.sh
 bash eng/release-sql.sh
 stage "Docker build and runtime verification"
 bash eng/runtime.sh
