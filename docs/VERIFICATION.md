@@ -2,7 +2,20 @@
 
 Reviewed snapshot: `017f4c1097f941d53ff692183a28c7909795647b`. Architecture tests committed locally in `9a8b3bc`. **Not release-ready.** No push, publication or deployment was performed.
 
-## Verification evidence
+## SSH.NET remediation — 2026-12-28
+
+The reported bootstrap failure was NU1903 in IntegrationTests. Published NuGet manifests confirm the old path: [Testcontainers.PostgreSql 4.8.1](https://www.nuget.org/packages/Testcontainers.PostgreSql/4.8.1) → [Testcontainers 4.8.1](https://www.nuget.org/packages/Testcontainers/4.8.1) → SSH.NET 2024.2.0. GitHub lists 2026.0.0 as the first patched version for both [GHSA-mggc-4xg6-vcxf](https://github.com/advisories/GHSA-mggc-4xg6-vcxf) and [GHSA-q939-rpr3-3284](https://github.com/advisories/GHSA-q939-rpr3-3284).
+
+[Testcontainers.PostgreSql 4.17.0](https://www.nuget.org/packages/Testcontainers.PostgreSql/4.17.0) has a net10.0 dependency group. [Testcontainers 4.17.0](https://www.nuget.org/packages/Testcontainers/4.17.0) requires SSH.NET ≥ 2026.0.0. The [central pins](../templates/microservice/Directory.Packages.props) and private [IntegrationTests references](../templates/microservice/tests/ChowkBeram.Template.IntegrationTests/ChowkBeram.Template.IntegrationTests.csproj) select exactly [SSH.NET 2026.0.1](https://www.nuget.org/packages/SSH.NET/2026.0.1). No Common pins, audit settings, workflows or lock files changed.
+
+| Check | Result | Evidence and limits |
+|---|---|---|
+| Resolution and public dependency audit | PASS | Lock-free .NET 10 probes using the five projects' public package references, without project edges or private Common packages. NuGet.org reported no known vulnerabilities with `dotnet list package --include-transitive --vulnerable --no-restore`. Only IntegrationTests resolved Testcontainers.PostgreSql 4.17.0 → Testcontainers 4.17.0 → SSH.NET 2026.0.1, confirmed with `dotnet nuget why`. |
+| PostgreSQL 18 compatibility | PASS | The original parameterless builder failed with CS0618 under warnings-as-errors. Switched to `new PostgreSqlBuilder("postgres:18")`. An isolated Release xUnit smoke test started PostgreSQL, obtained its connection string, ran SELECT 42, stopped and disposed the container (1 passed). Docker Desktop required process-local DOCKER_HOST=npipe://./pipe/dockerDesktopLinuxEngine after the default Windows pipe timed out. No endpoint is hard-coded in the template. |
+| Project boundaries | PASS | Graph-only verification rejected the forbidden API reference. No production project references either test package. The publish check now rejects their assemblies and dependency-manifest entries. |
+| Full solution audit, application integration suite and API publish check | BLOCKED | Local cold restore returned NU1301 for private Common packages. Normal verification rejected missing locks as intended. No local locks generated. Run [Bootstrap NuGet locks](PACKAGE-CONSUMPTION.md) with GITHUB_TOKEN on the updated revision, review all five locks, then run normal CI. The public-only audit cannot certify the Common dependency graph. |
+
+## Earlier verification evidence
 
 | Check | Result | Evidence and limits |
 |---|---|---|

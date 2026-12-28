@@ -8,6 +8,8 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <PackageReference Include="coverlet.collector" PrivateAssets="all" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
-    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.PostgreSql" PrivateAssets="all" />
+    <!-- Override Testcontainers' SSH.NET minimum only in this test project. -->
+    <PackageReference Include="SSH.NET" PrivateAssets="all" />
   </ItemGroup>
 </Project>

@@ -34,6 +34,12 @@ dotnet restore "$project" --locked-mode
 dotnet build "$project" -c Release --no-restore
 jq -r '.targets[] | to_entries[] | select(.key | test("EntityFrameworkCore|Npgsql|ChowkBeram.Common")) | [.key, (.value.compile // {} | keys), (.value.runtime // {} | keys)] | @json' "$api/obj/project.assets.json"
 dotnet publish "$project" -c Release --no-build -o published
+if find published -type f \( -iname '*Testcontainers*.dll' -o -iname 'Renci.SshNet.dll' \) -print -quit | grep -q .; then
+  echo "Test-only dependencies found in API publish output" >&2
+  exit 1
+fi
+jq -e '.libraries | keys | all(test("^(Testcontainers([.]|/)|SSH[.]NET/)"; "i") | not)' \
+  published/ChowkBeram.Template.API.deps.json >/dev/null
 for dll in ChowkBeram.Template.Persistence ChowkBeram.Template.Service ChowkBeram.Common.Data Microsoft.EntityFrameworkCore Microsoft.EntityFrameworkCore.Relational Npgsql Npgsql.EntityFrameworkCore.PostgreSQL; do
   test -s "published/$dll.dll"
 done

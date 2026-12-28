@@ -28,7 +28,7 @@ public sealed class ApiTests : IAsyncLifetime
     private const string Issuer = "https://issuer.invalid";
     private const string Audience = "test-api";
     private readonly RSA signingKey = RSA.Create(2048);
-    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder().WithImage("postgres:18").Build();
+    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18").Build();
     private WebApplicationFactory<Program> factory = null!;
 
     public async Task InitializeAsync()
