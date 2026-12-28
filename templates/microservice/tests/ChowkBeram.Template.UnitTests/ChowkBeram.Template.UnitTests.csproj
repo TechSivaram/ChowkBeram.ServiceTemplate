@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <None Include="../../src/*/*.csproj" Link="graph/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/ChowkBeram.Template.API/ChowkBeram.Template.API.csproj" />
     <ProjectReference Include="../../src/ChowkBeram.Template.Persistence/ChowkBeram.Template.Persistence.csproj" />
     <ProjectReference Include="../../src/ChowkBeram.Template.Service/ChowkBeram.Template.Service.csproj" />

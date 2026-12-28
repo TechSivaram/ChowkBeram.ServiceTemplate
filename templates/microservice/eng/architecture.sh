@@ -37,12 +37,16 @@ dotnet publish "$project" -c Release --no-build -o published
 for dll in ChowkBeram.Template.Persistence ChowkBeram.Template.Service ChowkBeram.Common.Data Microsoft.EntityFrameworkCore Microsoft.EntityFrameworkCore.Relational Npgsql Npgsql.EntityFrameworkCore.PostgreSQL; do
   test -s "published/$dll.dll"
 done
-for symbol in ChowkBeram.Template.Persistence.Entities.ItemEntity ChowkBeram.Template.Persistence.Contexts.ServiceDbContext Microsoft.EntityFrameworkCore.DbContext Npgsql.NpgsqlConnection; do
+# A synthetic entity keeps this test independent of any sample feature.
+echo 'namespace ChowkBeram.Template.Persistence; internal sealed class IsolationEntity { }' > "$persistence/IsolationEntity.cs"
+dotnet build "$project" -c Release --no-restore
+for symbol in ChowkBeram.Template.Persistence.IsolationEntity ChowkBeram.Template.Persistence.Contexts.ServiceDbContext Microsoft.EntityFrameworkCore.DbContext Npgsql.NpgsqlConnection; do
   echo "internal sealed class Probe { public $symbol? Value { get; set; } }" > "$api/Probe.cs"
   if dotnet build "$project" -c Release --no-restore >compile.log 2>&1; then exit 1; fi
   grep -E 'Probe.cs.*error CS(0122|0234|0246)' compile.log
 done
 
+rm "$api/Probe.cs" "$persistence/IsolationEntity.cs"
 dotnet tool restore --configfile NuGet.Config
 export ConnectionStrings__DefaultConnection=Host=localhost
 dotnet ef migrations has-pending-model-changes -p "$persistence" -s "$persistence" -c ServiceDbContext --configuration Release --no-build
