@@ -9,7 +9,10 @@ trap 'rm -rf "$tmp"' EXIT
 # Scripting is offline. No runtime or migration credentials are required.
 ConnectionStrings__DefaultConnection=Host=localhost dotnet ef migrations script --idempotent --no-transactions \
   -p "$p" -s "$p" --configuration Release --no-build -o "$tmp/ef.sql"
-test -s "$tmp/ef.sql"
+if [[ ! -s "$tmp/ef.sql" ]]; then
+  echo "EF Core produced no migration SQL for $p" >&2
+  false
+fi
 # Older deployments may have applied only the immutable first SQL file.
 first=$(sha256sum "$p/Migrations/db/001_items.sql" | cut -d' ' -f1)
 second=$(sha256sum "$p/Migrations/db/002_ef_baseline.sql" | cut -d' ' -f1)

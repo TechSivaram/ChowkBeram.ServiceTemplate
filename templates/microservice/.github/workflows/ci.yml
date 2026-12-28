@@ -22,5 +22,9 @@ jobs:
         if: always()
         with:
           name: test-results
-          path: TestResults/
+          path: |
+            TestResults/**/*.trx
+            TestResults/**/coverage.cobertura.xml
+            TestResults/**/stages.txt
+            TestResults/**/audit.json
           if-no-files-found: warn

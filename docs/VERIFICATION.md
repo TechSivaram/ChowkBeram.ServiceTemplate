@@ -1,3 +1,28 @@
+# Contract validation verification — 2026-12-28
+
+Base: `1e5b552ea6585b9a2fad07680c85572bfd6701bb` plus working-tree corrections. **Full CI is still required.**
+
+The reported pre-fix hosted run passed locked restore, Release build and EF checks, then **FAIL**: 11 unit cases passed and one failed. This was not a run of the patch. A .NET 10 reflection probe compiled from the unchanged records identified the first offending parameter as `ItemDto.Deconstruct(out Guid Id)`: `System.Guid&` in `System.Private.CoreLib`. The other out types were `System.String&` and `System.DateTimeOffset&`. The old allowlist tested the reference wrapper rather than the scalar. The validator now checks its element recursively, including forbidden elements, and reports the declaring member, nested path, type, assembly and expected contracts. Record methods are still inspected.
+
+| Local check | Result | Evidence / scope |
+|---|---|---|
+| Source and project graph | PASS | Reference, Catalog and Seller; copied build outputs ignored and forbidden API reference rejected. |
+| Bash syntax and actionlint | PASS | Verification scripts and four changed workflows. |
+| Complete script and clean locked restore | BLOCKED | Git Bash, SDK 10.0.404: GitHub Packages HTTP 401. Stage log recorded eng/verify.sh line 48, exit 1. All five existing locks passed presence and net10.0 checks. |
+| Contract regressions and EF model tests | PASS | Isolated .NET 10 Release xUnit run: 5 contract + 2 model cases, 0 failures. Actual record sources and EF model, not the complete Service assembly or Common integration. |
+| Compiler isolation probes | PASS | Isolated Release baseline, same compiler targets; entity, context, EF DbContext and NpgsqlConnection each failed compilation with expected diagnostics. |
+| EF and PostgreSQL components | PASS | Isolated persistence model: no pending changes; generated release SQL. PostgreSQL 18 rollback, fresh/repeat and legacy upgrade/repeat passed. Separate Testcontainers probe passed (1/1); test issuer TLS, discovery, JWKS and signature passed. |
+| Local template pack, install and generation | PASS | Release pack with existing packaging assets, five archived locks, isolated install, Catalog and Seller generated. CLI update lookup unavailable; package readme advisory. |
+| Full Release build, unit/architecture suite, real API negative compilation, publish output, EF probe migration, integration suite and vulnerability audit | BLOCKED | Require successful private restore. Component checks above do not certify these stages. |
+| API Docker build and runtime; generated-service builds and tests | BLOCKED | Same package access requirement. No authenticated API smoke result. |
+| Hosted rerun and artifact download | NOT RUN | Run normal CI with the existing repository GITHUB_TOKEN after review. Do not bootstrap. |
+
+Verification now keeps reference and generated TRX, coverage, stage diagnostics and filtered audit reports outside temporary generated directories. Failure uploads use an explicit file allowlist. No publication or deployment was performed.
+
+---
+
+# Historical evidence (superseded where it conflicts with the results above)
+
 # Consumption verification — 2026-12-28
 
 Reviewed snapshot: `017f4c1097f941d53ff692183a28c7909795647b`. Architecture tests committed locally in `9a8b3bc`. **Not release-ready.** No push, publication or deployment was performed.
@@ -52,6 +77,6 @@ The reported bootstrap failure was NU1903 in IntegrationTests. Published NuGet m
 ## Remaining release steps
 
 1. Follow [package access](PACKAGE-CONSUMPTION.md). Give ServiceTemplate and each generated repository Read in Manage Actions access for all five packages.
-2. Manually dispatch **Bootstrap NuGet locks** using the built-in token. Download and review the five locks, origins and hashes; commit valid files and run normal CI. Hosted bootstrap and artifact verification are **NOT RUN** until dispatched.
+2. The five reviewed locks are now present. Use normal locked-mode CI.
 3. Require the verify job on protected main. Protect release tags and template-release, image-release and production environments with reviewers and branch restrictions. Keep SSH secrets only in production. After authorized source publication, run CI in the template and independently in a generated repository. Verify remote template installation only after confirming a published version.
 4. Configure the external OIDC audience, scopes, PostgreSQL runtime and migration roles, and the trusted proxy as described in the [Oracle runbook](../templates/microservice/deploy/README.md). Review the SQL artifact before deployment approval.

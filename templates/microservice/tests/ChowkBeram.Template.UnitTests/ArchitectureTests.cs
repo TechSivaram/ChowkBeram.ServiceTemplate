@@ -58,7 +58,7 @@ public sealed class ArchitectureTests
         foreach (var implementation in Services.GetTypes().Where(t => t.IsClass && !t.IsAbstract &&
             t.GetInterfaces().Any(i => i.Assembly == Services)))
             Assert.True(implementation.IsNotPublic, implementation.FullName);
-        var visited = new HashSet<Type>();
+        var validator = new ContractValidator(Services, typeof(Result<>));
         foreach (var type in Services.GetExportedTypes())
         {
             if (type == typeof(Service.DependencyInjection))
@@ -70,56 +70,7 @@ public sealed class ArchitectureTests
                     registration.GetParameters().Select(p => p.ParameterType));
                 continue;
             }
-            CheckContract(type, visited);
-        }
-    }
-
-    private static void CheckContract(Type type, HashSet<Type> visited)
-    {
-        if (!visited.Add(type))
-            return;
-        Assert.False(typeof(IQueryable).IsAssignableFrom(type), type.FullName);
-        if (type.IsPrimitive || type == typeof(void) || type == typeof(string) || type == typeof(Guid)
-            || type == typeof(DateTimeOffset) || type == typeof(decimal) || type == typeof(CancellationToken)
-            || type == typeof(Task))
-            return;
-        if (type.IsArray)
-        {
-            CheckContract(type.GetElementType()!, visited);
-            return;
-        }
-        if (type.IsGenericType)
-        {
-            Assert.Contains(type.GetGenericTypeDefinition(), new[]
-            {
-                typeof(Task<>), typeof(Result<>), typeof(Nullable<>), typeof(IReadOnlyList<>), typeof(List<>)
-            });
-            foreach (var argument in type.GenericTypeArguments)
-                CheckContract(argument, visited);
-            return;
-        }
-
-        Assert.Equal(Services, type.Assembly);
-        var contract = type.IsInterface && type.Namespace == "ChowkBeram.Template.Service.Interfaces"
-            && type.Name.EndsWith("Service", StringComparison.Ordinal);
-        var dto = type.IsSealed && type.BaseType == typeof(object)
-            && type.Namespace == "ChowkBeram.Template.Service.DTOs" && type.Name.EndsWith("Dto", StringComparison.Ordinal);
-        Assert.True(contract || dto, type.FullName);
-        foreach (var parent in type.GetInterfaces())
-            if (parent != typeof(IEquatable<>).MakeGenericType(type))
-                CheckContract(parent, visited);
-        foreach (var field in type.GetFields())
-            CheckContract(field.FieldType, visited);
-        foreach (var constructor in type.GetConstructors())
-            foreach (var parameter in constructor.GetParameters())
-                CheckContract(parameter.ParameterType, visited);
-        foreach (var method in type.GetMethods(BindingFlags.DeclaredOnly | BindingFlags.Public |
-            BindingFlags.Instance | BindingFlags.Static))
-        {
-            CheckContract(method.ReturnType, visited);
-            foreach (var parameter in method.GetParameters())
-                if (parameter.ParameterType != typeof(object) || method.Name != "Equals" || !dto || method.ReturnType != typeof(bool))
-                    CheckContract(parameter.ParameterType, visited);
+            validator.CheckContract(type);
         }
     }
 }

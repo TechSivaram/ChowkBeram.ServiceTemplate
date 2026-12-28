@@ -9,7 +9,15 @@ if command -v cygpath >/dev/null; then cache_root=$(cygpath -m "$tmp"); fi
 export NUGET_PACKAGES="$cache_root/packages"
 export NUGET_HTTP_CACHE_PATH="$cache_root/http"
 export NUGET_FALLBACK_PACKAGES=
-echo "==> Verify project locks and restore from clean caches"
+results=${VERIFY_RESULTS_DIR:-"$PWD/TestResults"}
+mkdir -p "$results"
+: > "$results/stages.txt"
+stage() {
+  printf '==> %s\n' "$1" | tee -a "$results/stages.txt"
+}
+# Only record stage labels, line numbers and status codes, never the command or environment.
+trap 'printf "%s:%d: verification failed (exit %d)\n" "$0" "$LINENO" "$?" | tee -a "$results/stages.txt" >&2' ERR
+stage "Verify project locks and restore from clean caches"
 if [[ ${1:-} == --bootstrap ]]; then
   [[ ${CI:-false} != true ]] || { echo "$0:$LINENO: bootstrap prohibited in CI (exit 2)" >&2; exit 2; }
   mkdir "$tmp/bootstrap-src"
@@ -40,22 +48,25 @@ done
 dotnet restore --locked-mode --no-http-cache -warnaserror
 python3 eng/verify-origin.py
 dotnet list package --include-transitive --no-restore
-echo "==> Architecture checks before compilation"
+stage "Architecture checks before compilation"
 bash eng/architecture.sh --graph-only
-echo "==> Release build"
+stage "Release build"
 dotnet build -c Release --no-restore -warnaserror
-echo "==> Architecture checks after Release build"
+stage "Architecture checks after Release build"
 bash eng/architecture.sh
 for suite in UnitTests IntegrationTests; do
-  echo "==> Running $suite"
-  dotnet test "tests/ChowkBeram.Template.$suite" -c Release --no-build --logger trx \
-    --collect:"XPlat Code Coverage" --results-directory "$PWD/TestResults/$suite"
+  stage "Running $suite"
+  env -u NuGetPackageSourceCredentials_github dotnet test "tests/ChowkBeram.Template.$suite" -c Release --no-build --logger trx \
+    --collect:"XPlat Code Coverage" --results-directory "$results/$suite"
 done
-echo "==> Audit direct and transitive NuGet dependencies for vulnerabilities"
+stage "Audit direct and transitive NuGet dependencies for vulnerabilities"
 dotnet list package --vulnerable --include-transitive --no-restore --format json >"$tmp/audit.json"
-jq -e '[.. | objects | .vulnerabilities? // empty | .[]] | length == 0' "$tmp/audit.json"
-echo "==> Generate migration release SQL"
+# Retain identifiers and advisories only; the raw report includes feed configuration.
+jq '[.. | objects | select(.vulnerabilities? | length > 0) |
+  {id, resolvedVersion, vulnerabilities}]' "$tmp/audit.json" > "$results/audit.json"
+jq -e 'length == 0' "$results/audit.json"
+stage "Generate migration release SQL"
 dotnet tool restore
 bash eng/release-sql.sh
-echo "==> Docker build and runtime verification"
+stage "Docker build and runtime verification"
 bash eng/runtime.sh

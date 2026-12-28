@@ -3,6 +3,8 @@ set -Eeuo pipefail
 trap 'printf "%s:%d: verification failed (exit %d)\n" "$0" "$LINENO" "$?" >&2' ERR
 cd "$(dirname "$0")/.."
 root=$PWD
+# Keep diagnostics outside disposable generated workspaces.
+export VERIFY_RESULTS_DIR="$root/TestResults/Reference"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export DOTNET_CLI_HOME="$tmp/home"
@@ -40,6 +42,7 @@ for name in Catalog Seller; do
   dotnet new chowkberam-service -n "ChowkBeram.$name" -o "$tmp/$name" "${args[@]}"
   (
     cd "$tmp/$name"
+    export VERIFY_RESULTS_DIR="$root/TestResults/$name"
     test -f "ChowkBeram.$name.slnx"
     locks=$(find src tests -mindepth 2 -maxdepth 2 -type f -name packages.lock.json -printf . | wc -c)
     if (( locks != 5 )); then

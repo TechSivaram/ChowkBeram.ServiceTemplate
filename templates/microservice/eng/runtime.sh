@@ -14,6 +14,7 @@ trap cleanup EXIT
 docker build --iidfile "$tmp/image" --secret id=github,env=NuGetPackageSourceCredentials_github .
 image=$(cat "$tmp/image")
 # Inspect image metadata and every saved layer, not just the running environment.
+echo "==> Docker: inspect runtime image for leaked credentials"
 docker image save "$image" -o "$tmp/layers.tar"
 docker image inspect "$image" > "$tmp/config"
 docker history --no-trunc "$image" >> "$tmp/config"
@@ -36,6 +37,7 @@ while IFS= read -r layer; do
   tar -xOf "$tmp/layer" | scan
 done < "$tmp/layers"
 rm "$tmp/layers.tar" "$tmp/layer"
+echo "==> Docker: start disposable PostgreSQL 18"
 docker network create --internal "$net" >/dev/null
 admin=$(openssl rand -hex 24)
 runtime=$(openssl rand -hex 24)
@@ -46,13 +48,18 @@ for attempt in {1..60}; do
   if docker exec "$net-db" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1
 done
+docker exec "$net-db" pg_isready -h 127.0.0.1 -U postgres
+echo "==> PostgreSQL: verify migration rollback, repeatability and legacy upgrade"
 release() { db -1 -f - "$@" < artifacts/release.sql; }
 # Inject an error after all DDL and require the transaction to roll back.
 if { cat artifacts/release.sql; echo; echo 'SELECT 1/0;'; } | db -1 -f - 2>"$tmp/failure"; then
   echo "Migration unexpectedly succeeded despite an injected SQL error" >&2
   false
 fi
-grep -q 'division by zero' "$tmp/failure"
+if ! grep -q 'division by zero' "$tmp/failure"; then
+  echo "Migration rollback probe did not reach the injected division-by-zero error" >&2
+  false
+fi
 [[ $(db -Atc "SELECT to_regclass('\"__EFMigrationsHistory\"') IS NULL") == t ]]
 release
 history='SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1'
@@ -75,6 +82,7 @@ GRANT USAGE ON SCHEMA public TO app_runtime;
 GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO app_runtime;
 REVOKE ALL ON "__EFMigrationsHistory" FROM app_runtime;
 SQL
+echo "==> Docker: start test issuer and non-root API"
 mkdir "$tmp/tls"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=issuer -addext subjectAltName=DNS:issuer \
   -keyout "$tmp/tls/key" -out "$tmp/tls/cert" 2>/dev/null
@@ -90,6 +98,7 @@ uid=$(api id -u)
 for dll in ChowkBeram.Template.Persistence ChowkBeram.Template.Service ChowkBeram.Common.Data Microsoft.EntityFrameworkCore Microsoft.EntityFrameworkCore.Relational Npgsql Npgsql.EntityFrameworkCore.PostgreSQL; do
   api test -s "/app/$dll.dll"
 done
+echo "==> Docker: check liveness, readiness and authenticated API operations"
 base=http://127.0.0.1:8080
 for path in live ready; do
   api curl --retry 20 --retry-delay 1 --retry-connrefused --max-time 5 -fsS "$base/health/$path"
