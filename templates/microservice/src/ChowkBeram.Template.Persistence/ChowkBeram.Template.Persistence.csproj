@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="ChowkBeram.Common.Data" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <InternalsVisibleTo Include="ChowkBeram.Template.Service" />
+    <InternalsVisibleTo Include="ChowkBeram.Template.UnitTests" />
+    <InternalsVisibleTo Include="ChowkBeram.Template.IntegrationTests" />
+  </ItemGroup>
+</Project>

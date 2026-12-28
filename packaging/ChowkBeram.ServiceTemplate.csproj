@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>ChowkBeram.ServiceTemplate</PackageId>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>ChowkBeram</Authors>
+    <Description>Independent .NET 10 PostgreSQL service with external OIDC.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <PackageOutputPath>../artifacts</PackageOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../templates/microservice/**/*"
+             Exclude="**/bin/**;**/obj/**;**/TestResults/**;**/artifacts/**;**/.git/**;**/.vs/**;**/.idea/**;**/.vscode/**;**/*.user;**/*.suo;**/*.tmp;**/*.binlog;**/*.trx;**/*.coverage*;**/runtime.env;**/.env*;**/*.key;**/*.pem;**/*.p12;**/*.pfx;**/appsettings.*.local.json"
+             Pack="true" PackagePath="content/" />
+    <Content Include="../templates/microservice/.env.example" Pack="true" PackagePath="content/" />
+    <Content Include="../templates/microservice/deploy/oracle/.env.example" Pack="true" PackagePath="content/deploy/oracle/" />
+  </ItemGroup>
+</Project>

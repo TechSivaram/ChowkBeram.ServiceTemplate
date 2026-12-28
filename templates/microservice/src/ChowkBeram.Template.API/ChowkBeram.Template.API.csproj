@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <ProjectReference Include="../ChowkBeram.Template.Service/ChowkBeram.Template.Service.csproj" />
+    <PackageReference Include="ChowkBeram.Common.Security" />
+    <PackageReference Include="ChowkBeram.Common.Web" />
+    <PackageReference Include="ChowkBeram.Common.Observability" />
+  </ItemGroup>
+</Project>

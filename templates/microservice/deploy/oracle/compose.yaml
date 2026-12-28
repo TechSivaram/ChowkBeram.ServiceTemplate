@@ -1,0 +1,22 @@
+name: cb-template
+services:
+  api:
+    image: ${IMAGE:?digest required}
+    env_file:
+      - path: runtime.env
+        format: raw
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      PathBase: /cb-template
+    ports: ["127.0.0.1:${HOST_PORT:-5101}:8080"]
+    cpus: ${CPU_LIMIT:-1}
+    mem_limit: ${MEMORY_LIMIT:-512m}
+    restart: unless-stopped
+    stop_grace_period: 35s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

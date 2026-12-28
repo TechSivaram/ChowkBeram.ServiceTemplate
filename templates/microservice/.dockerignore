@@ -1,0 +1,12 @@
+**
+!global.json
+!Directory.*
+!NuGet.Config
+!src/
+!src/**/
+!src/**/*.cs
+!src/**/*.csproj
+!src/**/packages.lock.json
+!src/**/appsettings.json
+**/obj/
+**/bin/

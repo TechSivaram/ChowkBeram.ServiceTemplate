@@ -12,3 +12,8 @@ TestResults/
 *.pfx
 *.key
 appsettings.*.[Ll]ocal.json
+!.env.example
+*.pem
+*.p12
+runtime.env
+*.nupkg

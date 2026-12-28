@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <None Include="../../src/ChowkBeram.Template.Persistence/Migrations/db/*.sql" Link="db/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/ChowkBeram.Template.Persistence/ChowkBeram.Template.Persistence.csproj" />
+    <ProjectReference Include="../../src/ChowkBeram.Template.API/ChowkBeram.Template.API.csproj" />
+    <ProjectReference Include="../../src/ChowkBeram.Template.Service/ChowkBeram.Template.Service.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+</Project>

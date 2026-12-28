@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ChowkBeram.Template.Persistence/ChowkBeram.Template.Persistence.csproj" />
+    <PackageReference Include="ChowkBeram.Common.Core" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" PrivateAssets="compile;contentfiles;build;analyzers" />
+    <InternalsVisibleTo Include="ChowkBeram.Template.UnitTests" />
+  </ItemGroup>
+</Project>

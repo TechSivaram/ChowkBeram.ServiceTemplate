@@ -1,0 +1,9 @@
+# Service boundaries
+
+API → Service → Persistence → PostgreSQL. Only direct project references compile. API owns controllers, HTTP contracts, policies, external JWT validation, ProblemDetails, proxy handling and telemetry. Common.Web, Security and Observability remain at the host boundary. Service registers Persistence and its own scoped implementations; only interfaces, DTOs and registration are public. The shared items collection is scope-authorized. For private resources constrain queries by caller and check ownership before writing.
+
+Service validates and normalizes before constructing server-managed fields. It uses EF directly for tracked inserts and no-tracking projections. Propagate request cancellation; use a context transaction for multi-write operations. Persistence owns internal entities, configuration, context, Common.Data registration, schema readiness and migration tooling. Friend access covers **all** internals: Service needs queries, UnitTests inspect the EF model and IntegrationTests migrate and exercise transactions. API is never a friend. EF-generated migrations are the only public Persistence exception.
+
+Project references and NuGet assets differ. Common.Data and the provider can transitively contribute EF and Npgsql through Persistence. The API compiler filters those references without trimming runtime files. Review the restored assets and package list after every dependency change. CI checks the graph, negative builds, published files, public surface, real model, JWT, PostgreSQL and container startup.
+
+Require the CI verify job on protected main, reviews for workflow and boundary changes, up-to-date checks and no direct pushes or bypass. Run untrusted fork changes only after review on a trusted branch with package access. Protect production separately.

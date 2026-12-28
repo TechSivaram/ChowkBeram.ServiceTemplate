@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../ServiceSeed.BL/ServiceSeed.BL.csproj" />
-    <PackageReference Include="ChowkBeram.Common.Data" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" />
-  </ItemGroup>
-</Project>

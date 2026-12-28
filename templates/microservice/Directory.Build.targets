@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <DeploymentSlug>cb-template</DeploymentSlug>
+    <DeploymentPort>5101</DeploymentPort>
+  </PropertyGroup>
+  <Target Name="ValidateServiceSettings" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(DeploymentSlug)' == 'INVALID_SLUG'" Text="Invalid --service-slug: use a lowercase DNS label starting with a letter." />
+    <Error Condition="'$(DeploymentPort)' == 'INVALID_PORT'" Text="Invalid --host-port: use 1024 through 65535." />
+  </Target>
+  <Target Name="ValidateArchitecture" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <Expected Condition="'$(MSBuildProjectName)' == 'ChowkBeram.Template.API'">ChowkBeram.Template.Service</Expected>
+      <Expected Condition="'$(MSBuildProjectName)' == 'ChowkBeram.Template.Service'">ChowkBeram.Template.Persistence</Expected>
+    </PropertyGroup>
+    <Error Condition="'$(DisableTransitiveProjectReferences)' != 'true'" Text="Transitive project references must be disabled." />
+    <Error Condition="'$(MSBuildProjectName)' == 'ChowkBeram.Template.Persistence' and '@(ProjectReference)' != ''" Text="Forbidden project reference from Persistence." />
+    <Error Condition="'$(Expected)' != '' and '@(ProjectReference->'%(FullPath)')' != '$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)src/$(Expected)/$(Expected).csproj))'" Text="Forbidden project reference: expected only $(Expected)." />
+  </Target>
+
+  <!-- Filter the compiler inputs, not runtime assets or publish output. -->
+  <Target Name="IsolateApiCompiler" BeforeTargets="CoreCompile" DependsOnTargets="FindReferenceAssembliesForReferences"
+          Condition="'$(MSBuildProjectName)' == 'ChowkBeram.Template.API'">
+    <ItemGroup>
+      <ReferencePathWithRefAssemblies Remove="@(ReferencePathWithRefAssemblies)"
+        Condition="$([System.String]::Copy('%(ReferencePathWithRefAssemblies.Filename)').StartsWith('Microsoft.EntityFrameworkCore')) Or $([System.String]::Copy('%(ReferencePathWithRefAssemblies.Filename)').StartsWith('Npgsql')) Or '%(ReferencePathWithRefAssemblies.Filename)' == 'ChowkBeram.Common.Data'" />
+    </ItemGroup>
+  </Target>
+</Project>

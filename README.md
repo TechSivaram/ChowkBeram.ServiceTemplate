@@ -1,16 +1,33 @@
 # ChowkBeram.ServiceTemplate
 
-A .NET 10 template for one independently deployed API. Start with [architecture and requirements](ARCHITECTURE.md) and [Codex instructions](AGENTS.md).
+Generate an independent .NET 10 API. Start with [architecture](docs/ARCHITECTURE.md), [package access](docs/PACKAGE-CONSUMPTION.md) and [deployment](docs/DEPLOYMENT.md). The [reference service](templates/microservice/README.md) doubles as the generated runbook.
 
-Install this directory's template once from a trusted checkout:
+## Install and generate
+
+From this checkout, choose **one** install method (use --force for a deliberate reinstall):
 
 ```sh
-dotnet new install ./template
-dotnet new cb-service -n ChowkBeram.Catalog -o ../ChowkBeram.Catalog
+dotnet new install ./templates/microservice
+# Alternatively, pack and install locally:
+dotnet pack packaging -c Release
+dotnet new install ./artifacts/ChowkBeram.ServiceTemplate.0.1.0-preview.1.nupkg
+# After an approved release, with the authenticated github source configured:
+dotnet new install ChowkBeram.ServiceTemplate@0.1.0-preview.1
 ```
 
-Use a valid dotted C# identifier with ASCII letters, digits and underscores. The second command creates an independent service including CI and deployment files. Generation performs no network calls. Run the commands in the generated README from its root. Use a separate private repository per service.
+Create the first service outside this checkout, in a new directory:
 
-The template is source-installed. After updating it, run `dotnet new install ./template --force`. To remove it use `dotnet new uninstall` to find the exact installed path and uninstall that path. No package publication is required.
+```sh
+dotnet new chowkberam-service -n ChowkBeram.Catalog --service-slug catalog --host-port 5101 -o ../ChowkBeram.Catalog
+cd ../ChowkBeram.Catalog
+bash eng/check-source.sh
+bash eng/verify.sh
+```
 
-See [the generated service guide](template/README.md) for GitHub Packages credentials, configuration, PostgreSQL setup, verification and deployment. The template's own workflow generates a sample and runs its verification script from an empty package cache. Grant this repository and every generated repository read access to the required packages.
+If the package has no locks yet, use **bash eng/verify.sh --bootstrap** instead on the first run, review all five locks and commit them. A release built by the publish workflow includes verified locks. Never accept empty locks from a failed restore. Use a dotted C# identifier for the name. The name-only form `dotnet new chowkberam-service -n ChowkBeram.Seller` defaults to seller and 5101. Assign different ports on a shared host. Slugs start with a lowercase letter, contain only lowercase ASCII letters, digits or internal hyphens, and are at most 63 characters. Ports are 1024–65535. Invalid values become inert markers and fail MSBuild validation; generation itself can still create files.
+
+## Verify and release
+
+Use .NET SDK 10.0.404 or later 10.0.4xx patch, Bash, Python 3, jq, Git, Docker with Linux containers and BuildKit. Run `bash scripts/verify-template.sh` or `./scripts/verify-template.ps1` with Git Bash on Windows (prefer Linux CI). Only request --bootstrap / -Bootstrap for intentional dependency changes. With no reference locks the script bootstraps once. It tests the reference, packs it, and cold-verifies Catalog and Seller. The package-only command above proves packaging, not private-feed access.
+
+Protect main and version tags. Configure required reviewers on template-release and production. CI uses read-only packages access; forks do not receive it. Only an approved vMAJOR.MINOR.PATCH tag (optional prerelease suffix) should trigger publication. Generated CI never deploys. Manual CD on main publishes a commit-versioned GHCR image; only the production input plus environment approval enables SSH. See [Oracle setup](templates/microservice/deploy/README.md).

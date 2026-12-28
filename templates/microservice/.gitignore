@@ -1,0 +1,27 @@
+# Build and test output
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.binlog
+*.trx
+*.coverage
+*.coveragexml
+
+# IDE state
+.vs/
+.idea/
+*.user
+*.suo
+
+# Local configuration and private keys
+.env*
+!.env.example
+*.pfx
+*.key
+appsettings.*.[Ll]ocal.json
+*.pem
+*.p12
+runtime.env
+*.tmp
+.vscode/

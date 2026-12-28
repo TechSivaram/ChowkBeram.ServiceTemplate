@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CommonVersion>0.1.0-preview.2</CommonVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="ChowkBeram.Common.Core" Version="[$(CommonVersion)]" />
+    <PackageVersion Include="ChowkBeram.Common.Web" Version="[$(CommonVersion)]" />
+    <PackageVersion Include="ChowkBeram.Common.Security" Version="[$(CommonVersion)]" />
+    <PackageVersion Include="ChowkBeram.Common.Data" Version="[$(CommonVersion)]" />
+    <PackageVersion Include="ChowkBeram.Common.Observability" Version="[$(CommonVersion)]" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.8.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+  </ItemGroup>
+</Project>

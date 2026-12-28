@@ -1,0 +1,68 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      production:
+        description: Deploy this reviewed revision to production
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: bash eng/check-source.sh && bash eng/verify.sh
+        env:
+          NuGetPackageSourceCredentials_github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+      - id: push
+        env:
+          NuGetPackageSourceCredentials_github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cb-template"
+          docker buildx build --secret id=github,env=NuGetPackageSourceCredentials_github --push \
+            --metadata-file "$RUNNER_TEMP/image.json" -t "$repo:$GITHUB_SHA" .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          echo "image=$repo@$digest" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: image
+    if: inputs.production
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: production-cb-template
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          TARGET: ${{ vars.SSH_TARGET }}
+          DIR: ${{ vars.DEPLOY_DIR }}
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: |
+          set -euo pipefail
+          [[ $TARGET =~ ^[a-z_][a-z0-9_-]*@[a-zA-Z0-9.-]+$ ]]
+          [[ $DIR =~ ^/[a-zA-Z0-9_/-]+$ && $DIR != / ]]
+          [[ $IMAGE =~ ^ghcr.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$ ]]
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$HOSTS" > "$RUNNER_TEMP/hosts"
+          opts=(-i "$RUNNER_TEMP/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/hosts")
+          tar -cf - -C src/ChowkBeram.Template.Persistence/Migrations db -C ../../../deploy/oracle compose.yaml deploy.sh | ssh "${opts[@]}" "$TARGET" \
+            "cd '$DIR' && tar -xf - && bash deploy.sh '$IMAGE'"

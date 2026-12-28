@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "ChowkBeram",
+  "classifications": [
+    "Web",
+    "API",
+    "Service"
+  ],
+  "identity": "ChowkBeram.ServiceTemplate",
+  "name": "ChowkBeram .NET 10 service",
+  "shortName": "chowkberam-service",
+  "sourceName": "ChowkBeram.Template",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        "**/.template.config/**",
+        "**/.git/**",
+        "**/artifacts/**",
+        "**/TestResults/**",
+        "**/*.binlog",
+        "**/*.trx",
+        "**/*.coverage",
+        "**/*.coveragexml",
+        "**/.vs/**",
+        "**/.idea/**",
+        "**/*.user",
+        "**/*.suo",
+        "**/*.pfx",
+        "**/*.key",
+        "**/appsettings.*.[Ll]ocal.json",
+        "**/runtime.env",
+        "**/.env",
+        "**/.env.*",
+        "**/*.pem",
+        "**/*.tmp",
+        "**/.vscode/**",
+        "**/*.p12"
+      ],
+      "modifiers": [
+        {
+          "condition": "true",
+          "include": [
+            ".env.example",
+            "deploy/oracle/.env.example"
+          ]
+        }
+      ]
+    }
+  ],
+  "symbols": {
+    "service-slug": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "",
+      "description": "Lowercase DNS label, up to 63 characters"
+    },
+    "host-port": {
+      "type": "parameter",
+      "datatype": "int",
+      "defaultValue": "5101",
+      "description": "Loopback port 1024-65535"
+    },
+    "leaf": {
+      "type": "generated",
+      "generator": "regex",
+      "parameters": {
+        "source": "name",
+        "steps": [
+          {
+            "regex": "^.*\\.",
+            "replacement": ""
+          }
+        ]
+      }
+    },
+    "lower": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": {
+        "source": "leaf",
+        "toLower": true
+      }
+    },
+    "slug": {
+      "type": "generated",
+      "generator": "regex",
+      "parameters": {
+        "source": "raw",
+        "steps": [
+          {
+            "regex": "^(?![a-z](?:[a-z0-9-]{0,61}[a-z0-9])?\\z)[\\s\\S]*\\z",
+            "replacement": "INVALID_SLUG"
+          }
+        ]
+      },
+      "replaces": "cb-template"
+    },
+    "port": {
+      "type": "generated",
+      "generator": "regex",
+      "parameters": {
+        "source": "host-port",
+        "steps": [
+          {
+            "regex": "^(?!(?:10(?:2[4-9]|[3-9][0-9])|1[1-9][0-9][0-9]|[2-9][0-9]{3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9][0-9]|655[0-2][0-9]|6553[0-5])\\z)[\\s\\S]*\\z",
+            "replacement": "INVALID_PORT"
+          }
+        ]
+      },
+      "replaces": "5101"
+    },
+    "raw": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": {
+        "sourceVariableName": "service-slug",
+        "fallbackVariableName": "lower"
+      }
+    }
+  }
+}

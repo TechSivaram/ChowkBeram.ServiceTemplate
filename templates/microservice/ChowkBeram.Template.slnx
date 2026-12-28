@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ChowkBeram.Template.API/ChowkBeram.Template.API.csproj" />
+    <Project Path="src/ChowkBeram.Template.Service/ChowkBeram.Template.Service.csproj" />
+    <Project Path="src/ChowkBeram.Template.Persistence/ChowkBeram.Template.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ChowkBeram.Template.UnitTests/ChowkBeram.Template.UnitTests.csproj" />
+    <Project Path="tests/ChowkBeram.Template.IntegrationTests/ChowkBeram.Template.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

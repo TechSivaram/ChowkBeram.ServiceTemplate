@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/ChowkBeram.Template.API/ChowkBeram.Template.API.csproj" />
+    <ProjectReference Include="../../src/ChowkBeram.Template.Persistence/ChowkBeram.Template.Persistence.csproj" />
+    <ProjectReference Include="../../src/ChowkBeram.Template.Service/ChowkBeram.Template.Service.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
