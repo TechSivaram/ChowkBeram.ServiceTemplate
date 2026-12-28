@@ -59,7 +59,6 @@ public sealed class ApiTests : IAsyncLifetime
                     ["ConnectionStrings:DefaultConnection"] = connection,
                     ["Security:Jwt:Authority"] = Issuer,
                     ["Security:Jwt:Audience"] = Audience,
-                    ["Security:Policies:Test.Admin:Roles:0"] = "admin",
                     ["PathBase"] = "/test"
                 }));
             return base.CreateHost(builder);
@@ -68,8 +67,14 @@ public sealed class ApiTests : IAsyncLifetime
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment(environment);
-            builder.ConfigureServices(services => services.AddControllers()
-                .AddApplicationPart(typeof(AuthorizationProbeController).Assembly));
+            builder.ConfigureServices(services =>
+            {
+                services.AddControllers().AddApplicationPart(typeof(AuthorizationProbeController).Assembly);
+                // Deferred host arguments turn policy parent sections into empty strings.
+                // Keep Common.Security's strict JSON policies intact and add only the test probe here.
+                services.AddAuthorizationBuilder().AddPolicy("Test.Admin", policy =>
+                    policy.RequireAuthenticatedUser().RequireRole("admin"));
+            });
             builder.ConfigureServices(services =>
                 services.PostConfigure<JwtBearerOptions>("Bearer", options =>
                 {
@@ -112,6 +117,7 @@ public sealed class ApiTests : IAsyncLifetime
     {
         using var client = factory.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/test-auth")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/test-auth/role")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
         client.DefaultRequestHeaders.Authorization = new("Bearer", Token("admin"));
